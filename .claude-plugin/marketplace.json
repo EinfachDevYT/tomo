@@ -1,0 +1,6 @@
+{
+  "name": "einfachdev",
+  "description": "Small unofficial mods for Claude Code by EinfachDev.",
+  "owner": { "name": "EinfachDev" },
+  "plugins": [{ "name": "tomo", "source": "./" }]
+}

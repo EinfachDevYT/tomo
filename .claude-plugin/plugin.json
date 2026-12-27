@@ -1,0 +1,10 @@
+{
+  "name": "tomo",
+  "version": "1.0.0",
+  "description": "Tomo, a small purple pixel creature, lives on the message box of the Claude desktop app: it follows what you type, answers to clicks, codes along while Claude works, takes breaks, sleeps in a little house while you are away, and has a wardrobe of hats, glasses and scarves. Unofficial, not affiliated with Anthropic.",
+  "author": {
+    "name": "EinfachDev"
+  },
+  "license": "CC-BY-NC-4.0",
+  "repository": "https://github.com/EinfachDevYT/tomo"
+}
