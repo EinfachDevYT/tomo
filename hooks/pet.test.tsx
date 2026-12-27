@@ -3,10 +3,11 @@ import type { Mounted } from 'claude-code/testing'
 
 import { isAsk, newsFor } from './answer'
 import { caretColumn } from './caret'
-import { BALL, BOX, boxes, CELL, feet, fur, FUR, has, lay, mounted, SLOW, STAR, until } from './stage'
+import { BALL, BOX, boxes, CELL, feet, fur, FUR, has, lay, mounted, SLOW, STAR, underway, until } from './stage'
 import type { Ui } from './stage'
 
 test('it stands on the box, stays on it, and moves', SLOW, async ($, on) => {
+  underway(on)
   on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
   const ui = await $.ui.mount(CELL)
   await lay(ui)
@@ -23,6 +24,7 @@ test('it stands on the box, stays on it, and moves', SLOW, async ($, on) => {
 })
 
 test('its feet touch the edge of the box', async ($, on) => {
+  underway(on)
   on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
   const ui = await $.ui.mount(CELL)
   await lay(ui)
@@ -32,6 +34,7 @@ test('its feet touch the edge of the box', async ($, on) => {
 })
 
 test('it rests, and asks nothing, while the window is in the background', async ($, on) => {
+  underway(on)
   let reads = 0
   on('prompt.read', () => ({ value: { text: '', cursor: (reads++, 0) } }))
   const ui = await $.ui.mount(CELL)
@@ -46,6 +49,7 @@ test('it rests, and asks nothing, while the window is in the background', async 
 })
 
 test('it runs to the caret and follows the writing', async ($, on) => {
+  underway(on)
   let text = ''
   on('prompt.read', () => ({ value: { text, cursor: text.length } }))
   const ui = await $.ui.mount(CELL)
@@ -66,6 +70,7 @@ test('it runs to the caret and follows the writing', async ($, on) => {
 })
 
 test('a draft that was there before does not call it', async ($, on) => {
+  underway(on)
   on('prompt.read', () => ({ value: { text: 'an old draft', cursor: 12 } }))
   const ui = await $.ui.mount(CELL)
   await lay(ui)
@@ -162,6 +167,7 @@ const LOW = { x: 12, y: 15.6, columns: 88, rows: 6, kind: 'interface' } as const
 const CHIP = { x: 88, y: 14, columns: 12, rows: 1.2, kind: 'interface' } as const
 
 test('a chip above the box neither lifts it nor hides it', SLOW, async ($, on) => {
+  underway(on)
   on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
   const ui = await $.ui.mount(CELL)
   await ui.resize({ columns: 110, rows: 34 })
@@ -180,6 +186,7 @@ test('a chip above the box neither lifts it nor hides it', SLOW, async ($, on) =
 })
 
 test('it does not leap when something comes and goes above the box', async ($, on) => {
+  underway(on)
   on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
   const ui = await $.ui.mount(CELL)
   await ui.resize({ columns: 110, rows: 34 })
@@ -199,6 +206,7 @@ test('it does not leap when something comes and goes above the box', async ($, o
 })
 
 test('a draft out of sight for a moment is no reason to cheer', async ($, on) => {
+  underway(on)
   let text = 'an old draft'
   on('prompt.read', () => ({ value: { text, cursor: text.length } }))
   const ui = await $.ui.mount(CELL)
@@ -245,6 +253,7 @@ const asleep = async (ui: Mounted<'desktop', 'BesidePrompt'>) => {
 }
 
 test('it goes to bed after two minutes, and typing fetches it out', SLOW, async ($, on) => {
+  underway(on)
   let text = ''
   on('prompt.read', () => ({ value: { text, cursor: text.length } }))
   const ui = await $.ui.mount(CELL)
@@ -337,6 +346,7 @@ for (const [what, colour] of [['smoke', PAPER], ['coffee', '#7f2c2d'], ['beer', 
 }
 
 test('it drops the cigarette when somebody types', SLOW, async ($, on) => {
+  underway(on)
   let text = ''
   on('prompt.read', () => ({ value: { text, cursor: text.length } }))
   const ui = await $.ui.mount(CELL)

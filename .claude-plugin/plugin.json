@@ -1,7 +1,7 @@
 {
   "name": "tomo",
-  "version": "1.1.0",
-  "description": "Tomo, a small purple pixel creature, lives on the message box of the Claude desktop app: it follows what you type, answers to clicks, codes along while Claude works, takes breaks, sleeps in a little house while you are away, and has a wardrobe of hats, glasses and scarves. Unofficial, not affiliated with Anthropic.",
+  "version": "1.2.0",
+  "description": "Tomo, a small purple pixel creature, lives on the message box of the Claude desktop app: it follows what you type, answers to clicks, drops into every new chat from above, codes along while Claude works, takes breaks, sleeps in a little house while you are away, and has a wardrobe of hats, glasses and scarves. Unofficial, not affiliated with Anthropic.",
   "author": {
     "name": "EinfachDev"
   },

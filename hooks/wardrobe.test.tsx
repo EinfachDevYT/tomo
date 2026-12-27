@@ -2,7 +2,7 @@ import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 import type { Engine, Mounted } from 'claude-code/testing'
 
-import { BOX, boxes, CELL, fur, has, lay, mounted, SLOW, until } from './stage'
+import { BOX, boxes, CELL, fur, has, lay, mounted, SLOW, underway, until } from './stage'
 import type { Drawn, Ui } from './stage'
 import { DEFAULT, FACES, HATS, NECKS, toOutfit } from './wardrobe'
 
@@ -88,6 +88,7 @@ test('the hat comes off, and a redraw does not put it back on', async ($, on) =>
 })
 
 test('/tomo opens the wardrobe, once the command has left the box', SLOW, async ($, on) => {
+  underway(on)
   let text = ''
   on('prompt.read', () => ({ value: { text, cursor: text.length } }))
   const ui = await $.ui.mount(CELL)
@@ -110,6 +111,7 @@ test('/tomo opens the wardrobe, once the command has left the box', SLOW, async 
 })
 
 test('a command that goes late does not close the wardrobe again', SLOW, async ($, on) => {
+  underway(on)
   let text = '/tomo'
   on('prompt.read', () => ({ value: { text, cursor: text.length } }))
   const ui = await $.ui.mount(CELL)
@@ -147,6 +149,7 @@ test('whatever was stored, it is an outfit', () => {
 })
 
 test('the wardrobe closes by itself, and when something is typed', SLOW, async ($, on) => {
+  underway(on)
   let text = ''
   on('prompt.read', () => ({ value: { text, cursor: text.length } }))
   const ui = await $.ui.mount(CELL)
@@ -167,6 +170,7 @@ test('the wardrobe closes by itself, and when something is typed', SLOW, async (
 })
 
 test('wherever it stands, the wardrobe is on the walk, beside it', async ($, on) => {
+  underway(on)
   let text = ''
   on('prompt.read', () => ({ value: { text, cursor: text.length } }))
   const ui = await $.ui.mount(CELL)

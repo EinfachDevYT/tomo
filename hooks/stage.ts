@@ -44,8 +44,12 @@ export const lay = async (ui: Ui) => {
 /** The lowest thing drawn. */
 export const feet = async (ui: Ui) => Math.max(...(await boxes(ui)).map(b => b.top + b.height))
 
+/** The chat has been going on for a while: no entrance out of the sky. */
+export const underway = (on: On) => on('session.turns', () => ({ value: 5 }))
+
 export const mounted = async ($: Engine, on: On) => {
   on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
+  underway(on)
   const ui = await $.ui.mount(CELL)
   await lay(ui)
   return ui

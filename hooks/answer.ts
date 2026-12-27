@@ -7,6 +7,7 @@ export type Ask = {
   cursor: number
   isWorking: boolean
   opens: number
+  isLanded?: boolean
   outfit?: unknown
 }
 

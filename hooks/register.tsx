@@ -17,8 +17,13 @@ export const register: Register = on => {
   let opens = 0
   let isDrawn = false
   let isBusy = false
+  /** Prompts there were as this chat was opened: none in a new one. */
+  let before: number | undefined
+  /** A chat that only just begins, until the figure has landed in it. */
+  let isNew: boolean | undefined
 
   on('session.start', async ($, e, next) => {
+    before = await $.session.turns().catch(() => undefined)
     // Should the name be taken, a right click on the figure still does it.
     await $.command
       .register({ name: 'tomo', description: "Open Tomo's wardrobe: hats, glasses, scarves" })
@@ -46,6 +51,9 @@ export const register: Register = on => {
     const { Box, Client } = $.ui.resolve(e)
     // Kept across sessions. Without it, it wears what it came with.
     const outfit = toOutfit(await $.store.get('outfit').catch(() => undefined))
+    // The first prompt may already be in when this is asked for the first time.
+    const turns = isNew === undefined ? await $.session.turns().catch(() => Infinity) : 0
+    isNew ??= !before && turns <= 1
 
     // A cell of width 0 takes no room beside the prompt; what floats from it
     // counts from the message box's right edge.
@@ -57,9 +65,10 @@ export const register: Register = on => {
           right={0}
           bottom={-BELOW}
           width={floatColumns}
-          height={Math.min(ROOM, floatRows) + BELOW}
+          // It drops in from as high up as there is.
+          height={(isNew ? floatRows : Math.min(ROOM, floatRows)) + BELOW}
         >
-          <Client key="pet" module="./pet.tsx" width="100%" height="100%" props={{ isWorking, below: BELOW, outfit, opens }} />
+          <Client key="pet" module="./pet.tsx" width="100%" height="100%" props={{ isWorking, below: BELOW, outfit, opens, arrives: isNew }} />
         </Box>
       </Box>
     )
@@ -69,7 +78,11 @@ export const register: Register = on => {
   // stays here: it gets the length and the caret's place, no words.
   on('ui.message', { element: 'pet' }, async ($, e, next) => {
     if (!isAsk(e.data)) return next(e)
-    const { outfit } = e.data
+    const { outfit, isLanded } = e.data
+    if (isLanded && isNew) {
+      isNew = false
+      $.ui.invalidate('ui.render')
+    }
     if (outfit) await $.store.set('outfit', toOutfit(outfit)).catch(() => undefined)
     if (reading.has(e.requestId)) return {}
     reading.add(e.requestId)

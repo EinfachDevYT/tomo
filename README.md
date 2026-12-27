@@ -21,6 +21,13 @@ you leave.
 > language. In Japanese *tomo* (友) means "friend". In Spanish *tomo* means
 > "I drink". He takes both seriously.
 
+## He knows how to make an entrance
+
+![A new chat: Tomo drops from the sky, hits the message box and lies there flat as a pancake, his hat lands on him, stars circle, then he does a somersault into a burst of confetti and gets out his laptop](docs/arrival.gif)
+
+Start a new chat and he drops in from above, lands flat, pulls himself together
+and pretends it was planned. In a chat you open again he is simply there.
+
 ## He has a wardrobe
 
 ![A right click on Tomo opens his wardrobe: he tries on a top hat, a moustache, a bow tie, headphones, shades and a cape, and runs off](docs/wardrobe.gif)
@@ -94,7 +101,8 @@ used on Windows.
 
 He has to know where you are typing, so the mod reads the text in the message box
 while it runs. It works out the text's length and the caret's place from it, and
-only those reach the figure. The text is not stored or sent anywhere: the mod
+only those reach the figure. To tell a new chat from an old one, it also asks how
+many prompts the chat has: the number, not the prompts. The text is not stored or sent anywhere: the mod
 opens no network connection and starts no programs. The one thing it keeps is what
 Tomo wears, in the store Claude Code gives each mod on your own computer.
 

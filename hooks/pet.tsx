@@ -6,7 +6,7 @@ import type { Outfit } from './wardrobe'
 
 /** What is being typed: how much, and where the caret stands, no words. */
 type Typed = { length: number; cursor: number; column: number }
-type Props = { isWorking?: boolean; below?: number; typed?: Typed; outfit?: Outfit; opens?: number }
+type Props = { isWorking?: boolean; below?: number; typed?: Typed; outfit?: Outfit; opens?: number; arrives?: boolean }
 type Surface = ClientSurface<number>
 /** x, y, width, height in art pixels, then the colour. */
 type Rect = readonly [number, number, number, number, string]
@@ -140,6 +140,21 @@ const HAT_RECTS = Object.fromEntries(
   Object.entries(HAT_ART).map(([name, { rows }]) => [name, layered(rows)]),
 ) as Record<keyof typeof HAT_ART, Rect[]>
 const EAR_RECTS = layered(EAR)
+/** What is left of it right after it hits the ground. */
+const FLAT = [
+  '.......oIIo..............oIIo.......',
+  '.....oooooooooooooooooooooooooss....',
+  '...ooooLLLLLLLLLLLLLLLLLLLLLLooss...',
+  '..ooooLLLkLkLLLLLLLLLLLLkLkLLLosss..',
+  '.oooooLLLLkLLLLLkkLLLLLLLkLLLLosssss',
+  'ooooooLLLkLkLLLLkkLLLLLLkLkLLLossss.',
+  'FFFFooooooooooooooooooooooossssFFFF.',
+]
+const FLAT_RECTS = layered(FLAT)
+const STAR_RECTS = trace(['.y.', 'yyy', '.y.'])
+/** Half ticks it lies there, and those of its big entrance after it. */
+const FLOORED = 24
+const TADA = 34
 const BODY_RECTS = layered(BODY)
 const Z_RECTS = trace(Z)
 const HEART_RECTS = trace(HEART)
@@ -242,6 +257,7 @@ type Act =
   | 'smoke' | 'coffee' | 'beer' | 'eat' // a break
   | 'code' | 'bug' // while Claude works
   | 'homeward' | 'enter' | 'home' | 'leave' // to bed, while nobody is there
+  | 'drop' | 'splat' | 'tada' // in a new chat: out of the sky, flat, and up again
 
 type Bit = {
   art: 'snow' | 'z' | 'heart' | 'note' | 'smoke' | 'ring'
@@ -272,6 +288,9 @@ type Pet = {
   menu: number // the left of its wardrobe, open while it dresses
   opens: number | null // how often the wardrobe was asked for by command
   isCalled: boolean // and it has not opened it yet
+  y: number | null // how high it is while it drops, null before that
+  vy: number
+  isLanded: boolean // it came from above, and is down
   isWorking: boolean
   clock: number
   act: Act
@@ -451,6 +470,7 @@ const takeBreak = (pet: Pet, act: Break) => {
 /** Where in a round of the cigarette it is; the first 9 are a drag. */
 const puffing = (pet: Pet) => (pet.t < LIGHTING ? -1 : (pet.t - LIGHTING) % ROUND)
 
+const isArriving = (pet: Pet) => pet.act === 'drop' || pet.act === 'splat' || pet.act === 'tada'
 const isAtHome = (pet: Pet) => pet.act === 'enter' || pet.act === 'home' || pet.act === 'leave'
 
 const puff = (pet: Pet, x: number, vx: number, vy = 1) =>
@@ -593,7 +613,7 @@ const hear = (pet: Pet, typed: Typed) => {
   pet.quiet = 0
   pet.idle = 0
   pet.isDeleting = typed.length < last.length
-  if (isAtHome(pet) || pet.act === 'follow' || pet.act === 'notice') return
+  if (isAtHome(pet) || isArriving(pet) || pet.act === 'follow' || pet.act === 'notice') return
   if (pet.ball) pet.ball.isCarried = false
   if (isNews) start(pet, 'notice', 7)
   else start(pet, 'follow', 9999)
@@ -652,7 +672,7 @@ const ask = (surface: Surface, pet: Pet, ground: Ground, isNews = false) => {
   pet.askIn = pet.quiet < QUIET ? 4 : 12
   surface.post({
     columns: ground.columns, length: pet.typed?.length ?? -1, cursor: pet.typed?.cursor ?? -1,
-    isWorking: pet.isWorking, opens: pet.opens ?? -1,
+    isWorking: pet.isWorking, opens: pet.opens ?? -1, isLanded: pet.isLanded,
     ...isNews && { outfit: pet.outfit },
   })
 }
@@ -690,8 +710,8 @@ const onPointer = (surface: Surface, event: ClientPointerEvent) => {
   const ground = groundOf(surface, pet)
   if (!ground) return
   settle(pet, ground)
-  // Behind the door it wakes by itself.
-  if (isAtHome(pet)) return
+  // Behind the door it wakes by itself, and an entrance is not to be spoiled.
+  if (isAtHome(pet) || isArriving(pet)) return
 
   const x = ((event.fine?.x ?? event.x + 0.5) - ground.left) / PW
   const y = (ground.top - (event.fine?.y ?? event.y + 0.5)) / PH
@@ -758,6 +778,29 @@ const roll = (pet: Pet, ground: Ground) => {
   if (Math.abs(ball.vx) < 0.15) ball.vx = 0
 }
 
+/** Every tick of a new chat's first second: it drops, faster and faster. */
+const drop = (pet: Pet, surface: Surface, ground: Ground) => {
+  if (pet.y === null) {
+    pet.y = ground.top / PH
+    pet.x = Math.round(ground.room * rnd(30, 70) / 100)
+  }
+  pet.vy = Math.min(24, pet.vy + 1.1)
+  pet.y -= pet.vy
+  if (pet.y > 0) return
+  pet.y = 0
+  pet.isLanded = true
+  start(pet, 'splat', FLOORED)
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 ? 1 : -1
+    pet.bits.push({
+      art: 'snow', x: pet.x + WIDTH / 2 + side * rnd(8, 16), y: 2, vx: side * rnd(6, 34) / 10, vy: rnd(8, 34) / 10,
+      fall: 0.25, life: rnd(10, 20), mark: pick(['w', 'G', 'w', 'o']),
+    })
+  }
+  // From here on it needs no more of the sky.
+  ask(surface, pet, ground)
+}
+
 /** Steps toward `target` and says whether it is there. */
 const approach = (pet: Pet, target: number, pace: number) => {
   const way = target - pet.x
@@ -798,7 +841,8 @@ const live = (pet: Pet, surface: Surface, ground: Ground) => {
     pet.x = Math.round(pet.x)
     // Something took its place: it runs to where there is room.
     const inside = clamp(pet.x, 0, ground.room)
-    if (pet.x !== inside && pet.act !== 'run') {
+    if (isArriving(pet)) pet.x = inside
+    else if (pet.x !== inside && pet.act !== 'run') {
       if (pet.ball) pet.ball.isCarried = false
       goTo(pet, inside, true)
     }
@@ -806,12 +850,12 @@ const live = (pet: Pet, surface: Surface, ground: Ground) => {
   if (pet.gone && ++pet.gone.age > 6) {
     pet.gone = null
     pet.idle = 0
-    if (!isAtHome(pet) && pet.act !== 'dress') start(pet, 'cheer', 30)
+    if (!isAtHome(pet) && !isArriving(pet) && pet.act !== 'dress') start(pet, 'cheer', 30)
   }
   if (pet.isCalled) {
     // Out of bed for it, and not before the command has left the message box.
     pet.idle = pet.calm = 0
-    if (!isAtHome(pet) && !pet.gone && pet.quiet >= QUIET) openMenu(pet, ground)
+    if (!isAtHome(pet) && !isArriving(pet) && !pet.gone && pet.quiet >= QUIET) openMenu(pet, ground)
   }
   pet.target = clamp(pet.target, 0, ground.room)
   const middle = pet.x + WIDTH / 2
@@ -987,6 +1031,22 @@ const live = (pet: Pet, surface: Surface, ground: Ground) => {
     case 'twirl':
       if (pet.t % 3 === 0) pet.isMirrored = !pet.isMirrored
       break
+    case 'splat':
+      if (pet.t >= pet.length) start(pet, 'tada', TADA)
+      break
+    case 'tada':
+      if (pet.t > 2 && pet.t < 13 && pet.t % 2 === 0) pet.isMirrored = !pet.isMirrored
+      if (pet.t === 14 || pet.t === 17) {
+        // Two party poppers, one at each side.
+        for (let i = 0; i < 18; i++) {
+          const side = i % 2 ? 1 : -1
+          pet.bits.push({
+            art: 'snow', x: middle + side * 15, y: 6, vx: side * rnd(-8, 16) / 10, vy: rnd(24, 46) / 10,
+            fall: 0.24, life: rnd(20, 32), mark: pick(['y', 'r', 'l', 'e', '4', 'o']),
+          })
+        }
+      }
+      break
     case 'beg':
       if (ball) pet.isMirrored = ball.x + 3 > middle
       break
@@ -1057,7 +1117,7 @@ const tick = (surface: Surface) => {
   pet.isSeen = surface.isWindowFocused
   // Nobody is looking: rest, but not halfway to bed, and not while there is
   // work to do.
-  if (!pet.isSeen && !pet.house && pet.idle < IDLE && pet.calm > CALM) return
+  if (!pet.isSeen && !pet.house && !isArriving(pet) && pet.idle < IDLE && pet.calm > CALM) return
 
   pet.clock++
   const ground = groundOf(surface, pet)
@@ -1068,9 +1128,11 @@ const tick = (surface: Surface) => {
     ask(surface, pet, ground)
   }
   roll(pet, ground)
+  const isDropping = pet.act === 'drop'
+  if (isDropping) drop(pet, surface, ground)
   const isHalf = pet.clock % 2 === 0
   if (isHalf) live(pet, surface, ground)
-  if (isHalf || pet.ball) paint(surface, pet)
+  if (isHalf || pet.ball || isDropping) paint(surface, pet)
 }
 
 /** Its hat, as small as it is behind a window. */
@@ -1185,9 +1247,47 @@ const drawMenu = ({ menu, outfit, isMirrored }: Pet, out: Rect[]) => {
   }
 }
 
+/** How wide and how tall it is just now, 1 being as ever. */
+const squash = ({ act, t, length }: Pet): readonly [number, number] => {
+  if (act === 'drop') return [0.9, 1.12]
+  if (act === 'splat') return ([[1.25, 0.6], [1.05, 0.85], [1.2, 0.7], [1.45, 0.4]] as const)[t === 0 ? 0 : length - t] ?? [1, 1]
+  if (act === 'tada') {
+    return ([[1.15, 0.75], [1.25, 0.6], [0.85, 1.2], [0.9, 1.1]] as const)[t] ??
+      ([[1.25, 0.7], [1.1, 0.88]] as const)[t - 13] ?? [1, 1]
+  }
+  return [1, 1]
+}
+
+/** Flat on the ground, its hat a little later, and stars around it. */
+const drawFlat = (pet: Pet, out: Rect[]) => {
+  const { t, outfit: { hat, face, neck } } = pet
+  const px = Math.round(pet.x)
+  if (neck === 'cape') out.push([px - 9, 3, 42, 3, '0'])
+  for (const [x, y, w, h, mark] of FLAT_RECTS) out.push([px - 6 + x, FLAT.length - y, w, h, mark])
+  if (face === 'glasses' || face === 'shades') out.push([px + 2, 4, 6, 2, '2'], [px + 17, 4, 6, 2, '2'], [px + 8, 4, 9, 1, '2'])
+  if (face === 'moustache') out.push([px + 7, 3, 8, 1, '3'])
+  if (neck !== 'none') out.push([px - 2, 1, 27, 1, '1'])
+  const stars = [0, 1, 2].map(i => t * 0.45 + (i * Math.PI * 2) / 3)
+  const star = (angle: number) => {
+    const x = Math.round(px + 11 + Math.cos(angle) * 15)
+    const y = Math.round(15 - Math.sin(angle) * 3)
+    for (const [rx, ry, w, h, mark] of STAR_RECTS) out.push([x + rx, y - ry, w, h, mark])
+  }
+  // Those behind it first.
+  if (t > 5) for (const angle of stars) if (Math.sin(angle) < 0) star(angle)
+  if (hat !== 'none') {
+    const { x: hatX, rows } = HAT_ART[hat]
+    const high = [16, 12, 7, 2, 0, 1, 0][t] ?? 0
+    for (const [x, y, w, h, mark] of HAT_RECTS[hat]) out.push([px + hatX + x, FLAT.length - 2 + rows.length + high - y, w, h, mark])
+  }
+  if (t > 5) for (const angle of stars) if (Math.sin(angle) >= 0) star(angle)
+}
+
 /** Rectangles of the whole scene: x from the walk's left end, y above ground. */
 const draw = (pet: Pet): Rect[] => {
   const { act, t } = pet
+  // Still above all that can be seen.
+  if (act === 'drop' && pet.y === null) return []
   const out: Rect[] = []
   const lift = [0, 0, 0, 0]
   let up = 0 // the whole figure above its own ground
@@ -1296,6 +1396,23 @@ const draw = (pet: Pet): Rect[] => {
     case 'twirl':
       near = far = 2
       eyes = Math.floor(t / 3) % 2 ? 'none' : 'glad'
+      break
+    case 'drop':
+      up = Math.round(pet.y ?? 0)
+      // The wind is in its hat and its arms.
+      hat = 3 + (pet.clock % 4 < 2 ? 1 : 0)
+      near = 6 + (pet.clock % 4 < 2 ? 1 : 0)
+      far = 6 + (pet.clock % 4 < 2 ? 0 : 1)
+      lift[0] = pet.clock % 4 < 2 ? 1 : 0
+      lift[1] = pet.clock % 4 < 2 ? 0 : 1
+      eyes = 'wide'
+      down = 1
+      break
+    case 'tada':
+      up = t > 1 && t < 13 ? Math.max(0, Math.round(26 * (1 - ((t - 7.5) / 5.5) ** 2))) : 0
+      hat = t > 6 && t < 14 ? 3 : 0
+      near = far = t < 2 ? -1 : t < 14 ? 3 : 6 + (Math.floor(t / 3) % 2)
+      eyes = t > 2 && t < 13 && Math.floor(t / 2) % 2 ? 'none' : 'glad'
       break
     case 'dress':
       // A hop in the new clothes.
@@ -1582,14 +1699,31 @@ const draw = (pet: Pet): Rect[] => {
   // Through the door it goes away from the viewer, and gets smaller.
   const since = act === 'enter' ? 18 - t : act === 'leave' ? t - pet.length + 14 : 99
   const size = clamp(0.5 + since / 26, 0.5, 1)
-  if (act !== 'home' && since >= 0) {
-    const at = (n: number) => (size === 1 ? n : Math.round(n * size * 2) / 2)
+  const [broad, high] = squash(pet)
+  const isFlat = act === 'splat' && t > 0 && t < pet.length - 3
+  if (act === 'drop') {
+    // Where it will hit, and how fast it comes.
+    const near = clamp(Math.round(26 - up / 8), 6, 26)
+    out.push([px + 12 - near / 2, 1, near, 1, 'A'])
+    for (const [x, from, long] of [[1, 4, 9], [7, 12, 14], [16, 10, 16], [22, 3, 8]] as const) {
+      const tall = Math.round((long * pet.vy) / 14)
+      if (tall > 1) out.push([px + x, up + HAT_TOP + from + tall, 1, tall, 'G'])
+    }
+  }
+  if (act === 'splat' && t < 5) {
+    // The shock runs along the ground.
+    for (const side of [-1, 1]) out.push([px + 12 + side * (20 + t * 7) - 3, 2 - (t > 2 ? 1 : 0), 7 - t, t > 2 ? 1 : 2, 'w'])
+  }
+  if (isFlat) drawFlat(pet, out)
+  else if (act !== 'home' && since >= 0) {
+    const at = (n: number, by: number) => (by === 1 ? n : Math.round(n * by * 2) / 2)
     for (const [x, y, w, tall, mark] of figure) {
-      const left = at(x - 12)
-      const top = at(y)
-      const wide = at(x - 12 + w) - left
-      const high = top - at(y - tall)
-      if (wide > 0 && high > 0) out.push([px + 12 + left, top, wide, high, mark])
+      const left = at(x - 12, size * broad)
+      // Its feet stay where they are, however tall it is.
+      const top = up + at(y - up, size * high)
+      const wide = at(x - 12 + w, size * broad) - left
+      const deep = top - up - at(y - tall - up, size * high)
+      if (wide > 0 && deep > 0) out.push([px + 12 + left, top, wide, deep, mark])
     }
   }
 
@@ -1642,7 +1776,7 @@ const draw = (pet: Pet): Rect[] => {
 }
 
 const newborn = (): Pet => ({
-  outfit: DEFAULT, told: '', menu: 0, opens: null, isCalled: false, isWorking: false, clock: 0, act: 'wave', t: 0, length: 28, x: rnd(20, 200),
+  outfit: DEFAULT, told: '', menu: 0, opens: null, isCalled: false, y: null, vy: 0, isLanded: false, isWorking: false, clock: 0, act: 'wave', t: 0, length: 28, x: rnd(20, 200),
   target: 0, still: 0, pace: 0, isMirrored: false, blink: 40, bits: [], snowman: null, typed: null, gone: null,
   quiet: 9999,
   isDeleting: false, askIn: 5, ball: null, home: 0,
@@ -1655,6 +1789,10 @@ const Pet: ClientModule<Props, number> = (props, surface) => {
   let pet = pets.get(surface)
   if (!pet) {
     pet = newborn()
+    if (props.arrives && !surface.isMotionReduced) {
+      start(pet, 'drop', Infinity)
+      pet.calm = 0
+    }
     pets.set(surface, pet)
     surface.every(TICK, () => tick(surface))
     surface.onPointer(event => onPointer(surface, event))
@@ -1668,7 +1806,7 @@ const Pet: ClientModule<Props, number> = (props, surface) => {
         pet.house.lamps = [['down', 50]]
         pet.house.dark = rnd(350, 900)
       } else if (
-        !isAtHome(pet) && !pet.house?.isBreak && pet.quiet > QUIET &&
+        !isAtHome(pet) && !isArriving(pet) && !pet.house?.isBreak && pet.quiet > QUIET &&
         !['homeward', 'code', 'bug', 'dress'].includes(pet.act)
       ) start(pet, 'jump', 20)
     }
@@ -1704,7 +1842,14 @@ const Pet: ClientModule<Props, number> = (props, surface) => {
   if (!ground) return <Box width="100%" height="100%" />
   settle(pet, ground)
   // Without motion no tick will do it.
-  if (pet.isCalled && surface.isMotionReduced) openMenu(pet, ground)
+  if (surface.isMotionReduced) {
+    if (pet.isCalled) openMenu(pet, ground)
+    // It is simply there, and needs none of the sky.
+    if (props.arrives && !pet.isLanded) {
+      pet.isLanded = true
+      ask(surface, pet, ground)
+    }
+  }
   return (
     <Box width="100%" height="100%">
       {draw(pet).map(([x, y, wide, tall, mark]) => (
