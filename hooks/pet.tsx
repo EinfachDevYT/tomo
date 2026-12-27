@@ -58,6 +58,7 @@ const COLOR: Record<string, string> = {
   B: '#262e40', // its inside
   D: '#364058', // a compartment
   E: '#6d5fc0', // the one in use
+  H: '#b8453f', // its way out
   h: '#eab54a', // cheese
   R: '#c0432f', // salami
   I: '#e58aa5', // icing
@@ -196,17 +197,29 @@ const DOORSTEP = 3
 const ANGER = trace(['r.r.', '.rr.', '.rr.', 'r.r.'])
 const BALL_SIZE = 6
 
-/** The wardrobe: a compartment for each thing, one kind after the other. */
-type Choice = { kind: keyof Outfit | 'close'; value: string; x: number; top: number; art: Rect[]; wide: number; tall: number }
+/** The wardrobe: its name and the way out on top, then a compartment for each
+ * thing, one kind after the other. */
+type Choice = { kind: keyof Outfit; value: string; x: number; top: number; art: Rect[]; wide: number; tall: number }
 const CELL_W = 26
 const CELL_H = 16
 const PAD = 3
+const HEAD = 9
 const MENU_W = 4 * CELL_W + 2 * PAD
-const MENU_H = 4 * CELL_H + 2 * PAD + 4
+const MENU_H = HEAD + 4 * CELL_H + 2 * PAD + 4
+/** The way out, in the corner. */
+const OUT = { x: MENU_W - PAD - 10, top: MENU_H - PAD, wide: 9, tall: 7 }
+const CROSS = trace(['w...w', '.w.w.', '..w..', '.w.w.', 'w...w'])
+const NAME = trace([
+  'AAA.AAA.A...A.AAA',
+  '.A..A.A.AA.AA.A.A',
+  '.A..A.A.A.A.A.A.A',
+  '.A..A.A.A...A.A.A',
+  '.A..AAA.A...A.AAA',
+])
 /** Half ticks without the pointer until it closes. */
 const OPEN = 190
 const MENU: Choice[] = [
-  ...HATS.map(value => ({ kind: 'hat' as const, value })), { kind: 'close' as const, value: 'close' },
+  ...HATS.map(value => ({ kind: 'hat' as const, value })),
   ...FACES.map(value => ({ kind: 'face' as const, value })),
   ...NECKS.map(value => ({ kind: 'neck' as const, value })),
 ].map(({ kind, value }, i) => {
@@ -215,7 +228,7 @@ const MENU: Choice[] = [
   return {
     kind, value,
     x: PAD + (i % 4) * CELL_W,
-    top: MENU_H - PAD - line * CELL_H - 2 * Math.max(0, line - 1),
+    top: MENU_H - HEAD - PAD - line * CELL_H - 2 * Math.max(0, line - 1),
     art: layered(rows), wide: rows[0]!.length, tall: rows.length,
   }
 })
@@ -658,12 +671,13 @@ const openMenu = (pet: Pet, ground: Ground) => {
 
 /** A click into the wardrobe. */
 const wear = (pet: Pet, x: number, y: number) => {
-  const found = MENU.find(c => x >= c.x && x < c.x + CELL_W && y <= c.top && y > c.top - CELL_H)
-  if (!found) return false
-  if (found.kind === 'close') {
+  // The corner is easier to hit than the little cross in it.
+  if (x >= OUT.x - 3 && y > OUT.top - OUT.tall - 2) {
     start(pet, 'idle', 12)
     return false
   }
+  const found = MENU.find(c => x >= c.x && x < c.x + CELL_W && y <= c.top && y > c.top - CELL_H)
+  if (!found) return false
   pet.outfit = toOutfit({ ...pet.outfit, [found.kind]: found.value })
   start(pet, 'dress', OPEN)
   return true
@@ -1061,7 +1075,7 @@ const tick = (surface: Surface) => {
 
 /** Its hat, as small as it is behind a window. */
 const CAP: Record<Outfit['hat'], string> = {
-  none: 'o', beanie: '4', cap: '6', crown: 'O', tophat: '8', straw: 'S', headband: '1',
+  none: 'o', beanie: '4', cap: '6', crown: 'O', tophat: '8', straw: 'S', headband: '1', headphones: 'l',
 }
 
 /** The house, with whatever light is on. */
@@ -1157,10 +1171,13 @@ const drawHouse = (pet: Pet, { x, grown, lamps, lit }: House, out: Rect[]) => {
 const drawMenu = ({ menu, outfit, isMirrored }: Pet, out: Rect[]) => {
   const foot = 2
   out.push([menu, foot + MENU_H, MENU_W, MENU_H, 'A'], [menu + 1, foot + MENU_H - 1, MENU_W - 2, MENU_H - 2, 'B'])
+  for (const [x, y, w, h, mark] of NAME) out.push([menu + PAD + 1 + x, foot + OUT.top - 1 - y, w, h, mark])
+  out.push([menu + OUT.x, foot + OUT.top, OUT.wide, OUT.tall, 'H'])
+  for (const [x, y, w, h, mark] of CROSS) out.push([menu + OUT.x + 2 + x, foot + OUT.top - 1 - y, w, h, mark])
   // A tip toward the one it belongs to.
   for (const i of [0, 1, 2]) out.push([isMirrored ? menu - i - 1 : menu + MENU_W + i, foot + 14 - i, 1, 5 - 2 * i, 'A'])
   for (const { kind, value, x, top, art, wide, tall } of MENU) {
-    const isWorn = kind !== 'close' && outfit[kind] === value
+    const isWorn = outfit[kind] === value
     out.push([menu + x + 1, foot + top - 1, CELL_W - 2, CELL_H - 2, isWorn ? 'E' : 'D'])
     const left = menu + x + Math.floor((CELL_W - wide) / 2)
     const high = foot + top - Math.floor((CELL_H - tall) / 2)

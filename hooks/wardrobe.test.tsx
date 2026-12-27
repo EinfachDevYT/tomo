@@ -33,6 +33,11 @@ const rightClick = async (ui: Mounted<'desktop', 'BesidePrompt'>) => {
   await ui.pointer({ type: 'down', x: (await fur(ui)).middle, y: BOX.y - 1, button: 'right' })
 }
 const isOpen = (ui: Ui) => has(ui, EDGE)
+/** The little button in the wardrobe's corner. */
+const wayOut = async (ui: Ui) => {
+  const { left, top, width, height } = (await boxes(ui)).find(b => b.backgroundColor === '#b8453f')!
+  return { x: left + width / 2, y: top + height / 2 }
+}
 const TOMO = {
   command: 'tomo', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 },
 } as const
@@ -43,7 +48,7 @@ test('a right click opens the wardrobe, and what is picked is worn and kept', as
   expect(await has(ui, WOOL)).toBe(true)
   await rightClick(ui)
   const all = await compartments(ui)
-  expect(all.length).toBe(HATS.length + 1 + FACES.length + NECKS.length)
+  expect(all.length).toBe(HATS.length + FACES.length + NECKS.length)
   expect(all.filter(c => c.isInUse).length).toBe(3)
 
   // The crown, then the cape. It stays open for more.
@@ -53,8 +58,10 @@ test('a right click opens the wardrobe, and what is picked is worn and kept', as
     expect((await compartments(ui))[i]!.isInUse).toBe(true)
     expect(store.value).toEqual({ face: 'none', neck: 'none', ...wants })
   }
-  // The last of the hats' compartments is the way out.
-  await ui.pointer({ type: 'down', x: all[7]!.x, y: all[7]!.y, button: 'left' })
+  // The way out is above all compartments, at the right.
+  const out = await wayOut(ui)
+  expect(out.y < Math.min(...all.map(c => c.y)) && out.x > Math.max(...all.map(c => c.x))).toBe(true)
+  await ui.pointer({ type: 'down', ...out, button: 'left' })
   await ui.advance(200)
   expect(await isOpen(ui)).toBe(false)
   expect(await has(ui, GOLD)).toBe(true)
@@ -186,7 +193,7 @@ test('wherever it stands, the wardrobe is on the walk, beside it', async ($, on)
 
 /** By which colour each piece is known, against a figure that wears nothing. */
 const KNOWN: Record<string, string> = {
-  beanie: WOOL, cap: '#2f9c95', crown: GOLD, tophat: '#666e94', straw: '#dcbc78', headband: '#d2433c',
+  beanie: WOOL, cap: '#2f9c95', crown: GOLD, tophat: '#666e94', straw: '#dcbc78', headband: '#d2433c', headphones: '#4fd0a5',
   glasses: '#2b2f45', shades: '#666e94', moustache: '#6b4430',
   scarf: '#d2433c', bow: '#d2433c', cape: '#d2433c',
 }

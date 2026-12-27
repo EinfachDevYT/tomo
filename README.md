@@ -23,13 +23,13 @@ you leave.
 
 ## He has a wardrobe
 
-![A right click on Tomo opens his wardrobe: he tries on a top hat, a moustache, a bow tie, a headband, shades and a cape, and runs off](docs/wardrobe.gif)
+![A right click on Tomo opens his wardrobe: he tries on a top hat, a moustache, a bow tie, headphones, shades and a cape, and runs off](docs/wardrobe.gif)
 
 Right click him, or type `/tomo`. Pick one thing of each kind, or none:
 
 | Hats | Face | Neck |
 | --- | --- | --- |
-| Knitted hat, cap, crown, top hat, straw hat, headband | Glasses, shades, moustache | Scarf, bow tie, cape |
+| Knitted hat, cap, crown, top hat, straw hat, headband, headphones | Glasses, shades, moustache | Scarf, bow tie, cape |
 
 He remembers what he wears for the next session.
 

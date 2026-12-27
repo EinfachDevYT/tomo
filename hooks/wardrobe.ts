@@ -1,6 +1,6 @@
 // Tomo by EinfachDev, https://github.com/EinfachDevYT/tomo, CC BY-NC 4.0
 /** What Tomo can wear, one thing of each kind. The rows are its pixels. */
-export const HATS = ['none', 'beanie', 'cap', 'crown', 'tophat', 'straw', 'headband'] as const
+export const HATS = ['none', 'beanie', 'cap', 'crown', 'tophat', 'straw', 'headband', 'headphones'] as const
 export const FACES = ['none', 'glasses', 'shades', 'moustache'] as const
 export const NECKS = ['none', 'scarf', 'bow', 'cape'] as const
 
@@ -41,6 +41,8 @@ export const CLOTH: Record<string, string> = {
   Y: '#b8924c', // straw, its edge
   O: '#f7cf4d', // gold
   V: '#d09a1f', // gold, in the shade
+  l: '#4fd0a5', // headphones
+  J: '#2f9a78', // headphones, in the shade
 }
 
 type Hat = {
@@ -125,6 +127,20 @@ export const HAT_ART: Record<Exclude<Outfit['hat'], 'none'>, Hat> = {
       '...............01.',
     ],
   },
+  headphones: {
+    x: 2, up: 2, hasEars: true,
+    rows: [
+      '......wwwwwwww......',
+      '....wwwwwwwwwwww....',
+      '..www..........www..',
+      '..ww............ww..',
+      '.lll............llJ.',
+      'llll............llJJ',
+      'lwll............llJJ',
+      'llll............llJJ',
+      '.lll............llJ.',
+    ],
+  },
 }
 
 /** For the menu: what stands for a thing that is not a hat. */
@@ -136,5 +152,4 @@ export const ICONS: Record<string, readonly string[]> = {
   bow: ['11......11', '1111..1111', '1111001111', '1111..1111', '11......11'],
   cape: ['...0000...', '..111111..', '..111110..', '.11111100.', '.11111100.', '1111111100', '1111111000', '1111110000'],
   none: ['..GGGG..', '.G....G.', 'G....G.G', 'G...G..G', 'G..G...G', 'G.G....G', '.G....G.', '..GGGG..'],
-  close: ['w....w', '.w..w.', '..ww..', '..ww..', '.w..w.', 'w....w'],
 }
